@@ -35,6 +35,28 @@ for path in agents agents.sh index.sh index.html; do
     && ok "served: /$path" || bad "not served: /$path"
 done
 
+for sub in $(grep -oE '^[a-z_]+\|' index.sh | tr -d '|'); do
+  curl -fsS "http://127.0.0.1:$PORT/$sub" -o "$SANDBOX/$sub" 2>/dev/null \
+    && cmp -s "$SANDBOX/$sub" "public/$sub" \
+    && curl -fsS "http://127.0.0.1:$PORT/$sub.sh" >/dev/null 2>&1 \
+    && ok "served shortcut: /$sub" || bad "shortcut not served: /$sub"
+done
+
+if [ -f "$SANDBOX/install_docker" ] && [ -f "$SANDBOX/info" ]; then
+  got_docker="$(DRY=1 sh "$SANDBOX/install_docker" 2>&1)"
+  want_docker="$(DRY=1 sh index.sh install_docker 2>&1)"
+  [ "$got_docker" = "$want_docker" ] \
+    && ok "the served install_docker shortcut matches index.sh" \
+    || bad "the served install_docker shortcut output differs"
+
+  out_info="$(sh "$SANDBOX/info" 2>&1)"
+  case "$out_info" in
+    *"script    dev"*) bad "the served info shortcut still says dev" ;;
+    *"host      "*)    ok "the served info shortcut runs and stamps version" ;;
+    *)                 bad "the served info shortcut printed unexpected output" ;;
+  esac
+fi
+
 curl -fsS "http://127.0.0.1:$PORT/agents" -o "$SANDBOX/agents"
 cmp -s "$SANDBOX/agents" public/agents && ok "what is fetched matches what was built" \
   || bad "the fetched file differs from the built one"

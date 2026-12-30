@@ -19,6 +19,20 @@ stamp index.sh  public/index.html    # Netlify serves / from index.html, as text
 stamp index.sh  public/index.sh
 stamp agents.sh public/agents        # curl -fsSL https://sh.moul.io/agents | sh
 stamp agents.sh public/agents.sh
+
+# Generate a self-contained shortcut for each subcommand in index.sh so
+# `curl -fsSL https://sh.moul.io/<sub> | sh` behaves like `... | sh -s -- <sub>`.
+for sub in $(grep -oE '^[a-z_]+\|' index.sh | tr -d '|'); do
+  [ -e "public/$sub" ] && continue
+  sed 's|^main "\$@"$|main '"$sub"' "$@"|' public/index.sh >"public/$sub"
+  grep -qxF "main $sub \"\$@\"" "public/$sub" || {
+    echo "failed to generate shortcut for $sub" >&2
+    exit 1
+  }
+  chmod 755 "public/$sub"
+  cp "public/$sub" "public/$sub.sh"
+done
+
 cp favicon.ico public/ 2>/dev/null || true
 
 echo "built $STAMP:"
