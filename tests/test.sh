@@ -64,6 +64,32 @@ fi
 grep -q 'VERSION="dev"' public/index.html && bad "the build did not stamp the version" \
   || ok "the build stamps the commit"
 
+shortcut_fail=0
+for sub in $listed; do
+  if [ ! -x "public/$sub" ] || [ ! -x "public/$sub.sh" ]; then
+    bad "missing shortcut: public/$sub"
+    shortcut_fail=1
+    continue
+  fi
+  if grep -q 'VERSION="dev"' "public/$sub"; then
+    bad "shortcut not stamped: public/$sub"
+    shortcut_fail=1
+  fi
+  [ "$sub" = agents ] && continue
+  want="$(HOME="$SANDBOX" PATH="$SANDBOX/bin:$PATH" DRY=1 sh index.sh "$sub" 2>&1)" || {
+    bad "dry run failed for index.sh $sub"; shortcut_fail=1; continue; }
+  got="$(HOME="$SANDBOX" PATH="$SANDBOX/bin:$PATH" DRY=1 sh "public/$sub" 2>&1)" || {
+    bad "dry run failed for public/$sub"; shortcut_fail=1; continue; }
+  if [ "$sub" != info ] && [ "$got" != "$want" ]; then
+    bad "shortcut output differs for $sub"
+    shortcut_fail=1
+  fi
+done
+got_arg="$(HOME="$SANDBOX" PATH="$SANDBOX/bin:$PATH" DRY=1 sh public/install_go 1.23.0 2>&1)" \
+  && want_arg="$(HOME="$SANDBOX" PATH="$SANDBOX/bin:$PATH" DRY=1 sh index.sh install_go 1.23.0 2>&1)" \
+  && [ "$got_arg" = "$want_arg" ] || { bad "shortcut did not forward arguments"; shortcut_fail=1; }
+[ "$shortcut_fail" = 0 ] && ok "every subcommand has a working shortcut"
+
 echo
 [ "$FAIL" = 0 ] || { echo 'tests: FAILED' >&2; exit 1; }
 echo 'tests: clean'

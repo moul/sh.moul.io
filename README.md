@@ -32,6 +32,7 @@ so every key is anonymous: taking the list takes all of them.
 ```sh
 curl -fsSL https://sh.moul.io | sh                        # the list
 curl -fsSL https://sh.moul.io | sh -s -- <sub> [args]     # run one
+curl -fsSL https://sh.moul.io/<sub> | sh                  # or directly by subcommand
 curl -fsSL https://sh.moul.io | DRY=1 sh -s -- <sub>      # print what it would do
 ```
 
@@ -104,9 +105,10 @@ making it clearer. The formatting rules that matter are enforced by the danger l
 ## How it is served
 
 Netlify builds `public/` with `bin/build.sh`: each script is stamped with the commit and
-published under both a clean path (`/agents`) and its real name (`/agents.sh`), with
-`/index.html` for the root. Headers set `text/plain`, `nosniff`, and a **60 second** cache,
-because the value of these URLs is that a fix reaches the next machine immediately.
+published under both a clean path (`/agents`, `/<sub>`) and its real name (`/agents.sh`,
+`/<sub>.sh`), with `/index.html` for the root. Headers set `text/plain`, `nosniff`, and a
+**60 second** cache, because the value of these URLs is that a fix reaches the next machine
+immediately.
 
 `agents` is the rendered copy of a generic bootstrap kit: the accounts are filled in here,
 the logic is maintained upstream.
